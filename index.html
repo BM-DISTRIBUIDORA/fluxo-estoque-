@@ -1,0 +1,1286 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Controle de Estoque - Distribuidor</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #3498db;
+            --success: #27ae60;
+            --warning: #f39c12;
+            --danger: #e74c3c;
+            --light: #ecf0f1;
+            --dark: #34495e;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            padding: 20px;
+            background: #f8f9fa;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            text-align: center;
+        }
+        
+        .card h3 {
+            color: var(--primary);
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+        }
+        
+        .card-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--secondary);
+        }
+        
+        .card-profit {
+            color: var(--success);
+        }
+        
+        .card-loss {
+            color: var(--danger);
+        }
+        
+        .tabs {
+            display: flex;
+            background: var(--light);
+        }
+        
+        .tab {
+            padding: 15px 20px;
+            cursor: pointer;
+            flex: 1;
+            text-align: center;
+            transition: all 0.3s;
+            border-bottom: 3px solid transparent;
+        }
+        
+        .tab.active {
+            background: white;
+            border-bottom: 3px solid var(--secondary);
+            font-weight: bold;
+        }
+        
+        .tab-content {
+            display: none;
+            padding: 20px;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: var(--dark);
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+        
+        button {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: var(--secondary);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #2980b9;
+        }
+        
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #219653;
+        }
+        
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background: #c0392b;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        th {
+            background-color: var(--light);
+            color: var(--primary);
+            font-weight: 600;
+        }
+        
+        tr:hover {
+            background-color: #f9f9f9;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .low-stock {
+            background-color: #ffebee;
+            color: var(--danger);
+            font-weight: bold;
+        }
+        
+        .profit-positive {
+            color: var(--success);
+            font-weight: bold;
+        }
+        
+        .profit-negative {
+            color: var(--danger);
+            font-weight: bold;
+        }
+        
+        .search-bar {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+        }
+        
+        .search-bar input {
+            flex: 1;
+        }
+        
+        .movement-entry {
+            background-color: #f0f8f0;
+        }
+        
+        .movement-exit {
+            background-color: #fff8f0;
+        }
+        
+        .balance-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .balance-item {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        
+        .balance-item h3 {
+            color: var(--primary);
+            margin-bottom: 10px;
+        }
+        
+        .balance-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+        }
+        
+        .balance-positive {
+            color: var(--success);
+        }
+        
+        .balance-negative {
+            color: var(--danger);
+        }
+        
+        .charts-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .chart-card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .chart-card h3 {
+            color: var(--primary);
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+        
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .tabs {
+                flex-direction: column;
+            }
+            
+            .balance-summary {
+                grid-template-columns: 1fr;
+            }
+            
+            .charts-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .chart-card {
+                padding: 15px;
+            }
+            
+            .chart-container {
+                height: 250px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Controle de Estoque - Distribuidor</h1>
+            <p>Sistema simplificado para controle de produtos e movimentações</p>
+        </header>
+        
+        <div class="dashboard">
+            <div class="card">
+                <h3>Valor Total em Estoque</h3>
+                <div class="card-value" id="totalValue">R$ 0,00</div>
+            </div>
+            <div class="card">
+                <h3>Total de Produtos (Unidades)</h3>
+                <div class="card-value" id="totalProducts">0</div>
+            </div>
+            <div class="card">
+                <h3>Lucro Total</h3>
+                <div class="card-value" id="totalProfit">R$ 0,00</div>
+            </div>
+            <div class="card">
+                <h3>Produtos com Estoque Baixo</h3>
+                <div class="card-value" id="lowStockCount">0</div>
+            </div>
+        </div>
+        
+        <div class="tabs">
+            <div class="tab active" data-tab="products">Produtos</div>
+            <div class="tab" data-tab="movements">Movimentações</div>
+            <div class="tab" data-tab="stock">Estoque</div>
+            <div class="tab" data-tab="balance">Balanço</div>
+        </div>
+        
+        <!-- ABA DE PRODUTOS -->
+        <div class="tab-content active" id="products-tab">
+            <h2>Cadastro de Produtos</h2>
+            <form id="productForm">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="productCode">Código do Produto:</label>
+                        <input type="text" id="productCode" name="productCode" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="productName">Nome do Produto:</label>
+                        <input type="text" id="productName" name="productName" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="productCategory">Categoria:</label>
+                        <input type="text" id="productCategory" name="productCategory">
+                    </div>
+                    <div class="form-group">
+                        <label for="supplier">Fornecedor:</label>
+                        <input type="text" id="supplier" name="supplier">
+                    </div>
+                </div>
+                <button type="submit" class="btn-primary">Adicionar Produto</button>
+            </form>
+            
+            <div class="search-bar">
+                <input type="text" id="searchProduct" placeholder="Pesquisar produto...">
+                <button class="btn-primary" onclick="searchProducts()">Pesquisar</button>
+            </div>
+            
+            <h2>Produtos Cadastrados</h2>
+            <table id="productsTable">
+                <thead>
+                    <tr>
+                        <th>Código</th>
+                        <th>Nome</th>
+                        <th>Categoria</th>
+                        <th>Fornecedor</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Produtos serão inseridos aqui via JavaScript -->
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- ABA DE MOVIMENTAÇÕES -->
+        <div class="tab-content" id="movements-tab">
+            <h2>Movimentações de Estoque</h2>
+            <form id="movementForm">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="movementProduct">Produto:</label>
+                        <select id="movementProduct" name="movementProduct" required>
+                            <option value="">Selecione um produto</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="movementType">Tipo de Movimentação:</label>
+                        <select id="movementType" name="movementType" required>
+                            <option value="compra">Compra</option>
+                            <option value="venda">Venda</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="movementQuantity">Quantidade:</label>
+                        <input type="number" id="movementQuantity" name="movementQuantity" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="movementUnitValue">Valor Unitário (R$):</label>
+                        <input type="number" id="movementUnitValue" name="movementUnitValue" step="0.01" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="movementDate">Data:</label>
+                        <input type="date" id="movementDate" name="movementDate" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="movementLocation">Local da Venda/Compra:</label>
+                        <input type="text" id="movementLocation" name="movementLocation" placeholder="Ex: Loja Centro, Fornecedor X">
+                    </div>
+                </div>
+                <button type="submit" class="btn-success">Registrar Movimentação</button>
+            </form>
+            
+            <h2>Histórico de Movimentações</h2>
+            <table id="movementsTable">
+                <thead>
+                    <tr>
+                        <th>Data</th>
+                        <th>Produto</th>
+                        <th>Tipo</th>
+                        <th>Quantidade</th>
+                        <th>Valor Unit.</th>
+                        <th>Valor Total</th>
+                        <th>Local</th>
+                        <th>Lucro</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Movimentações serão inseridas aqui via JavaScript -->
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- ABA DE ESTOQUE -->
+        <div class="tab-content" id="stock-tab">
+            <h2>Estoque Atual</h2>
+            
+            <div class="search-bar">
+                <input type="text" id="searchStock" placeholder="Pesquisar produto no estoque...">
+                <button class="btn-primary" onclick="searchStock()">Pesquisar</button>
+            </div>
+            
+            <table id="stockTable">
+                <thead>
+                    <tr>
+                        <th>Código</th>
+                        <th>Nome</th>
+                        <th>Fornecedor</th>
+                        <th>Quantidade</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Estoque será inserido aqui via JavaScript -->
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- ABA DE BALANÇO -->
+        <div class="tab-content" id="balance-tab">
+            <h2>Balanço de Entrada e Saída</h2>
+            
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="balanceStartDate">Data Inicial:</label>
+                    <input type="date" id="balanceStartDate">
+                </div>
+                <div class="form-group">
+                    <label for="balanceEndDate">Data Final:</label>
+                    <input type="date" id="balanceEndDate">
+                </div>
+            </div>
+            <button class="btn-primary" onclick="generateBalance()">Gerar Balanço</button>
+            
+            <div id="balanceResults">
+                <!-- Resultados do balanço serão inseridos aqui -->
+            </div>
+            
+            <div id="chartsSection" style="display: none;">
+                <h2>Análise de Produtos</h2>
+                <div class="charts-container">
+                    <div class="chart-card">
+                        <h3>Produtos Mais Vendidos</h3>
+                        <div class="chart-container">
+                            <canvas id="salesChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <h3>Produtos Mais Comprados</h3>
+                        <div class="chart-container">
+                            <canvas id="purchasesChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <h3>Lucro por Produto</h3>
+                        <div class="chart-container">
+                            <canvas id="profitChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <h3>Movimentações por Mês</h3>
+                        <div class="chart-container">
+                            <canvas id="monthlyChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Inicialização de dados
+        let products = JSON.parse(localStorage.getItem('products')) || [];
+        let movements = JSON.parse(localStorage.getItem('movements')) || [];
+        
+        // Elementos da interface
+        const productForm = document.getElementById('productForm');
+        const movementForm = document.getElementById('movementForm');
+        const productsTable = document.getElementById('productsTable').getElementsByTagName('tbody')[0];
+        const stockTable = document.getElementById('stockTable').getElementsByTagName('tbody')[0];
+        const movementsTable = document.getElementById('movementsTable').getElementsByTagName('tbody')[0];
+        const movementProductSelect = document.getElementById('movementProduct');
+        
+        // Gráficos
+        let salesChart, purchasesChart, profitChart, monthlyChart;
+        
+        // Inicialização
+        document.addEventListener('DOMContentLoaded', function() {
+            // Configurar data atual nos formulários
+            const today = new Date();
+            document.getElementById('movementDate').valueAsDate = today;
+            
+            // Configurar datas padrão para o balanço (mês atual)
+            const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+            const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+            
+            document.getElementById('balanceStartDate').valueAsDate = firstDay;
+            document.getElementById('balanceEndDate').valueAsDate = lastDay;
+            
+            // Carregar produtos no select de movimentações
+            loadProductSelect();
+            
+            // Renderizar tabelas
+            renderProductsTable();
+            renderStockTable();
+            renderMovementsTable();
+            
+            // Atualizar dashboard
+            updateDashboard();
+            
+            // Configurar abas
+            setupTabs();
+            
+            // Gerar balanço inicial
+            generateBalance();
+        });
+        
+        // Configurar sistema de abas
+        function setupTabs() {
+            const tabs = document.querySelectorAll('.tab');
+            tabs.forEach(tab => {
+                tab.addEventListener('click', function() {
+                    // Remover classe active de todas as abas
+                    tabs.forEach(t => t.classList.remove('active'));
+                    // Adicionar classe active à aba clicada
+                    this.classList.add('active');
+                    
+                    // Esconder todos os conteúdos
+                    document.querySelectorAll('.tab-content').forEach(content => {
+                        content.classList.remove('active');
+                    });
+                    
+                    // Mostrar conteúdo correspondente
+                    const tabId = this.getAttribute('data-tab');
+                    document.getElementById(`${tabId}-tab`).classList.add('active');
+                    
+                    // Se for a aba de estoque ou balanço, atualizar os dados
+                    if (tabId === 'stock') {
+                        renderStockTable();
+                    } else if (tabId === 'balance') {
+                        generateBalance();
+                    }
+                });
+            });
+        }
+        
+        // Salvar dados no localStorage
+        function saveData() {
+            localStorage.setItem('products', JSON.stringify(products));
+            localStorage.setItem('movements', JSON.stringify(movements));
+        }
+        
+        // Formulário de produtos
+        productForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const product = {
+                id: Date.now().toString(),
+                code: document.getElementById('productCode').value,
+                name: document.getElementById('productName').value,
+                category: document.getElementById('productCategory').value,
+                supplier: document.getElementById('supplier').value
+            };
+            
+            // Verificar se o produto já existe (atualizar em vez de adicionar)
+            const existingIndex = products.findIndex(p => p.code === product.code);
+            if (existingIndex !== -1) {
+                products[existingIndex] = product;
+            } else {
+                products.push(product);
+            }
+            
+            saveData();
+            renderProductsTable();
+            loadProductSelect();
+            updateDashboard();
+            this.reset();
+        });
+        
+        // Formulário de movimentações
+        movementForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const productId = document.getElementById('movementProduct').value;
+            const product = products.find(p => p.id === productId);
+            
+            if (!product) {
+                alert('Produto não encontrado!');
+                return;
+            }
+            
+            const movement = {
+                id: Date.now().toString(),
+                productId: productId,
+                productName: product.name,
+                productCode: product.code,
+                type: document.getElementById('movementType').value,
+                quantity: parseInt(document.getElementById('movementQuantity').value),
+                unitValue: parseFloat(document.getElementById('movementUnitValue').value),
+                date: document.getElementById('movementDate').value,
+                location: document.getElementById('movementLocation').value,
+                totalValue: 0,
+                profit: 0
+            };
+            
+            // Calcular valor total
+            movement.totalValue = movement.quantity * movement.unitValue;
+            
+            // Validar e processar a movimentação
+            if (movement.type === 'venda') {
+                // Verificar se há estoque suficiente para venda
+                const currentStock = calculateStock(productId);
+                if (currentStock < movement.quantity) {
+                    alert('Estoque insuficiente para esta venda!');
+                    return;
+                }
+                
+                // Calcular lucro (preço de venda - custo médio)
+                const averageCost = calculateAverageCost(productId);
+                movement.profit = (movement.unitValue - averageCost) * movement.quantity;
+            }
+            
+            movements.push(movement);
+            saveData();
+            renderStockTable();
+            renderMovementsTable();
+            loadProductSelect();
+            updateDashboard();
+            this.reset();
+            document.getElementById('movementDate').valueAsDate = new Date();
+        });
+        
+        // Calcular estoque atual de um produto
+        function calculateStock(productId) {
+            const productMovements = movements.filter(m => m.productId === productId);
+            let stock = 0;
+            
+            productMovements.forEach(movement => {
+                if (movement.type === 'compra') {
+                    stock += movement.quantity;
+                } else if (movement.type === 'venda') {
+                    stock -= movement.quantity;
+                }
+            });
+            
+            return stock;
+        }
+        
+        // Calcular custo médio de um produto
+        function calculateAverageCost(productId) {
+            const purchases = movements.filter(m => 
+                m.productId === productId && m.type === 'compra' && m.quantity > 0
+            );
+            
+            let totalCost = 0;
+            let totalQuantity = 0;
+            
+            purchases.forEach(purchase => {
+                totalCost += purchase.unitValue * purchase.quantity;
+                totalQuantity += purchase.quantity;
+            });
+            
+            return totalQuantity > 0 ? totalCost / totalQuantity : 0;
+        }
+        
+        // Carregar produtos no select de movimentações
+        function loadProductSelect() {
+            movementProductSelect.innerHTML = '<option value="">Selecione um produto</option>';
+            products.forEach(product => {
+                const option = document.createElement('option');
+                option.value = product.id;
+                option.textContent = `${product.code} - ${product.name}`;
+                movementProductSelect.appendChild(option);
+            });
+        }
+        
+        // Renderizar tabela de produtos
+        function renderProductsTable() {
+            productsTable.innerHTML = '';
+            
+            products.forEach(product => {
+                const tr = document.createElement('tr');
+                
+                tr.innerHTML = `
+                    <td>${product.code}</td>
+                    <td>${product.name}</td>
+                    <td>${product.category}</td>
+                    <td>${product.supplier}</td>
+                    <td class="action-buttons">
+                        <button class="btn-primary" onclick="editProduct('${product.id}')">Editar</button>
+                        <button class="btn-danger" onclick="deleteProduct('${product.id}')">Excluir</button>
+                    </td>
+                `;
+                productsTable.appendChild(tr);
+            });
+        }
+        
+        // Renderizar tabela de estoque
+        function renderStockTable() {
+            stockTable.innerHTML = '';
+            
+            products.forEach(product => {
+                const stock = calculateStock(product.id);
+                const isLowStock = stock < 2; // Estoque baixo se menor que 2 unidades
+                
+                const tr = document.createElement('tr');
+                if (isLowStock) {
+                    tr.className = 'low-stock';
+                }
+                
+                tr.innerHTML = `
+                    <td>${product.code}</td>
+                    <td>${product.name}</td>
+                    <td>${product.supplier}</td>
+                    <td>${stock}</td>
+                `;
+                stockTable.appendChild(tr);
+            });
+        }
+        
+        // Renderizar tabela de movimentações
+        function renderMovementsTable() {
+            movementsTable.innerHTML = '';
+            
+            // Ordenar movimentações por data (mais recente primeiro)
+            const sortedMovements = [...movements].sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            sortedMovements.forEach(movement => {
+                const tr = document.createElement('tr');
+                const typeText = movement.type === 'compra' ? 'Compra' : 'Venda';
+                const typeClass = movement.type === 'compra' ? 'movement-entry' : 'movement-exit';
+                const profitClass = movement.profit >= 0 ? 'profit-positive' : 'profit-negative';
+                
+                tr.className = typeClass;
+                
+                tr.innerHTML = `
+                    <td>${new Date(movement.date).toLocaleDateString('pt-BR')}</td>
+                    <td>${movement.productName} (${movement.productCode})</td>
+                    <td>${typeText}</td>
+                    <td>${movement.quantity}</td>
+                    <td>R$ ${movement.unitValue.toFixed(2)}</td>
+                    <td>R$ ${movement.totalValue.toFixed(2)}</td>
+                    <td>${movement.location || '-'}</td>
+                    <td class="${movement.type === 'venda' ? profitClass : ''}">
+                        ${movement.type === 'venda' ? `R$ ${movement.profit.toFixed(2)}` : '-'}
+                    </td>
+                `;
+                movementsTable.appendChild(tr);
+            });
+        }
+        
+        // Atualizar dashboard
+        function updateDashboard() {
+            // Calcular valor total em estoque
+            let totalValue = 0;
+            let totalQuantity = 0;
+            let lowStockCount = 0;
+            
+            products.forEach(product => {
+                const stock = calculateStock(product.id);
+                const averageCost = calculateAverageCost(product.id);
+                
+                totalValue += stock * averageCost;
+                totalQuantity += stock;
+                
+                if (stock < 2) { // Estoque baixo se menor que 2 unidades
+                    lowStockCount++;
+                }
+            });
+            
+            document.getElementById('totalValue').textContent = `R$ ${totalValue.toFixed(2)}`;
+            
+            // Total de produtos (soma das quantidades em estoque)
+            document.getElementById('totalProducts').textContent = totalQuantity;
+            
+            // Lucro total (apenas das vendas)
+            const totalProfit = movements
+                .filter(m => m.type === 'venda')
+                .reduce((sum, movement) => sum + movement.profit, 0);
+            
+            document.getElementById('totalProfit').textContent = `R$ ${totalProfit.toFixed(2)}`;
+            document.getElementById('totalProfit').className = `card-value ${totalProfit >= 0 ? 'card-profit' : 'card-loss'}`;
+            
+            // Produtos com estoque baixo (considerando estoque < 2 como baixo)
+            document.getElementById('lowStockCount').textContent = lowStockCount;
+        }
+        
+        // Gerar balanço
+        function generateBalance() {
+            const startDate = document.getElementById('balanceStartDate').value;
+            const endDate = document.getElementById('balanceEndDate').value;
+            
+            let filteredMovements = movements;
+            
+            if (startDate && endDate) {
+                filteredMovements = movements.filter(movement => {
+                    const movementDate = new Date(movement.date);
+                    const start = new Date(startDate);
+                    const end = new Date(endDate);
+                    end.setHours(23, 59, 59, 999); // Incluir todo o dia final
+                    return movementDate >= start && movementDate <= end;
+                });
+            }
+            
+            // Calcular totais
+            const purchases = filteredMovements.filter(m => m.type === 'compra');
+            const sales = filteredMovements.filter(m => m.type === 'venda');
+            
+            const totalPurchases = purchases.reduce((sum, m) => sum + m.totalValue, 0);
+            const totalSales = sales.reduce((sum, m) => sum + m.totalValue, 0);
+            const totalProfit = sales.reduce((sum, m) => sum + m.profit, 0);
+            const balance = totalSales - totalPurchases;
+            
+            const balanceResults = document.getElementById('balanceResults');
+            balanceResults.innerHTML = `
+                <div class="balance-summary">
+                    <div class="balance-item">
+                        <h3>Total de Compras</h3>
+                        <div class="balance-value">R$ ${totalPurchases.toFixed(2)}</div>
+                    </div>
+                    <div class="balance-item">
+                        <h3>Total de Vendas</h3>
+                        <div class="balance-value">R$ ${totalSales.toFixed(2)}</div>
+                    </div>
+                    <div class="balance-item">
+                        <h3>Lucro Líquido</h3>
+                        <div class="balance-value ${totalProfit >= 0 ? 'balance-positive' : 'balance-negative'}">R$ ${totalProfit.toFixed(2)}</div>
+                    </div>
+                    <div class="balance-item">
+                        <h3>Balanço (Vendas - Compras)</h3>
+                        <div class="balance-value ${balance >= 0 ? 'balance-positive' : 'balance-negative'}">R$ ${balance.toFixed(2)}</div>
+                    </div>
+                </div>
+                
+                <h3>Detalhamento das Movimentações no Período</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Produto</th>
+                            <th>Tipo</th>
+                            <th>Quantidade</th>
+                            <th>Valor Unit.</th>
+                            <th>Valor Total</th>
+                            <th>Local</th>
+                            <th>Lucro</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${filteredMovements.map(movement => `
+                            <tr class="${movement.type === 'compra' ? 'movement-entry' : 'movement-exit'}">
+                                <td>${new Date(movement.date).toLocaleDateString('pt-BR')}</td>
+                                <td>${movement.productName} (${movement.productCode})</td>
+                                <td>${movement.type === 'compra' ? 'Compra' : 'Venda'}</td>
+                                <td>${movement.quantity}</td>
+                                <td>R$ ${movement.unitValue.toFixed(2)}</td>
+                                <td>R$ ${movement.totalValue.toFixed(2)}</td>
+                                <td>${movement.location || '-'}</td>
+                                <td class="${movement.type === 'venda' ? (movement.profit >= 0 ? 'profit-positive' : 'profit-negative') : ''}">
+                                    ${movement.type === 'venda' ? `R$ ${movement.profit.toFixed(2)}` : '-'}
+                                </td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+            
+            // Mostrar seção de gráficos
+            document.getElementById('chartsSection').style.display = 'block';
+            
+            // Gerar gráficos
+            generateCharts(filteredMovements);
+        }
+        
+        // Gerar gráficos
+        function generateCharts(filteredMovements) {
+            // Dados para os gráficos
+            const salesData = getProductSalesData(filteredMovements);
+            const purchasesData = getProductPurchasesData(filteredMovements);
+            const profitData = getProductProfitData(filteredMovements);
+            const monthlyData = getMonthlyData(filteredMovements);
+            
+            // Destruir gráficos existentes
+            if (salesChart) salesChart.destroy();
+            if (purchasesChart) purchasesChart.destroy();
+            if (profitChart) profitChart.destroy();
+            if (monthlyChart) monthlyChart.destroy();
+            
+            // Gráfico de produtos mais vendidos
+            const salesCtx = document.getElementById('salesChart').getContext('2d');
+            salesChart = new Chart(salesCtx, {
+                type: 'bar',
+                data: {
+                    labels: salesData.labels,
+                    datasets: [{
+                        label: 'Quantidade Vendida',
+                        data: salesData.quantities,
+                        backgroundColor: 'rgba(54, 162, 235, 0.7)',
+                        borderColor: 'rgba(54, 162, 235, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Quantidade'
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Gráfico de produtos mais comprados
+            const purchasesCtx = document.getElementById('purchasesChart').getContext('2d');
+            purchasesChart = new Chart(purchasesCtx, {
+                type: 'bar',
+                data: {
+                    labels: purchasesData.labels,
+                    datasets: [{
+                        label: 'Quantidade Comprada',
+                        data: purchasesData.quantities,
+                        backgroundColor: 'rgba(75, 192, 192, 0.7)',
+                        borderColor: 'rgba(75, 192, 192, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Quantidade'
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Gráfico de lucro por produto
+            const profitCtx = document.getElementById('profitChart').getContext('2d');
+            profitChart = new Chart(profitCtx, {
+                type: 'bar',
+                data: {
+                    labels: profitData.labels,
+                    datasets: [{
+                        label: 'Lucro (R$)',
+                        data: profitData.profits,
+                        backgroundColor: profitData.profits.map(p => p >= 0 ? 'rgba(75, 192, 192, 0.7)' : 'rgba(255, 99, 132, 0.7)'),
+                        borderColor: profitData.profits.map(p => p >= 0 ? 'rgba(75, 192, 192, 1)' : 'rgba(255, 99, 132, 1)'),
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Lucro (R$)'
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Gráfico de movimentações por mês
+            const monthlyCtx = document.getElementById('monthlyChart').getContext('2d');
+            monthlyChart = new Chart(monthlyCtx, {
+                type: 'line',
+                data: {
+                    labels: monthlyData.labels,
+                    datasets: [{
+                        label: 'Compras',
+                        data: monthlyData.purchases,
+                        borderColor: 'rgba(75, 192, 192, 1)',
+                        backgroundColor: 'rgba(75, 192, 192, 0.1)',
+                        tension: 0.1
+                    }, {
+                        label: 'Vendas',
+                        data: monthlyData.sales,
+                        borderColor: 'rgba(255, 99, 132, 1)',
+                        backgroundColor: 'rgba(255, 99, 132, 0.1)',
+                        tension: 0.1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Quantidade'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Obter dados de vendas por produto
+        function getProductSalesData(filteredMovements) {
+            const sales = filteredMovements.filter(m => m.type === 'venda');
+            const productSales = {};
+            
+            sales.forEach(sale => {
+                if (!productSales[sale.productName]) {
+                    productSales[sale.productName] = 0;
+                }
+                productSales[sale.productName] += sale.quantity;
+            });
+            
+            // Ordenar por quantidade (maior para menor)
+            const sortedProducts = Object.entries(productSales)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 10); // Top 10 produtos
+            
+            return {
+                labels: sortedProducts.map(p => p[0]),
+                quantities: sortedProducts.map(p => p[1])
+            };
+        }
+        
+        // Obter dados de compras por produto
+        function getProductPurchasesData(filteredMovements) {
+            const purchases = filteredMovements.filter(m => m.type === 'compra');
+            const productPurchases = {};
+            
+            purchases.forEach(purchase => {
+                if (!productPurchases[purchase.productName]) {
+                    productPurchases[purchase.productName] = 0;
+                }
+                productPurchases[purchase.productName] += purchase.quantity;
+            });
+            
+            // Ordenar por quantidade (maior para menor)
+            const sortedProducts = Object.entries(productPurchases)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 10); // Top 10 produtos
+            
+            return {
+                labels: sortedProducts.map(p => p[0]),
+                quantities: sortedProducts.map(p => p[1])
+            };
+        }
+        
+        // Obter dados de lucro por produto
+        function getProductProfitData(filteredMovements) {
+            const sales = filteredMovements.filter(m => m.type === 'venda');
+            const productProfits = {};
+            
+            sales.forEach(sale => {
+                if (!productProfits[sale.productName]) {
+                    productProfits[sale.productName] = 0;
+                }
+                productProfits[sale.productName] += sale.profit;
+            });
+            
+            // Ordenar por lucro (maior para menor)
+            const sortedProducts = Object.entries(productProfits)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 10); // Top 10 produtos
+            
+            return {
+                labels: sortedProducts.map(p => p[0]),
+                profits: sortedProducts.map(p => p[1])
+            };
+        }
+        
+        // Obter dados mensais
+        function getMonthlyData(filteredMovements) {
+            const monthlyData = {};
+            
+            filteredMovements.forEach(movement => {
+                const date = new Date(movement.date);
+                const monthYear = `${date.getMonth() + 1}/${date.getFullYear()}`;
+                
+                if (!monthlyData[monthYear]) {
+                    monthlyData[monthYear] = { purchases: 0, sales: 0 };
+                }
+                
+                if (movement.type === 'compra') {
+                    monthlyData[monthYear].purchases += movement.quantity;
+                } else {
+                    monthlyData[monthYear].sales += movement.quantity;
+                }
+            });
+            
+            // Ordenar por data
+            const sortedMonths = Object.entries(monthlyData)
+                .sort((a, b) => {
+                    const [aMonth, aYear] = a[0].split('/').map(Number);
+                    const [bMonth, bYear] = b[0].split('/').map(Number);
+                    return aYear === bYear ? aMonth - bMonth : aYear - bYear;
+                });
+            
+            return {
+                labels: sortedMonths.map(m => m[0]),
+                purchases: sortedMonths.map(m => m[1].purchases),
+                sales: sortedMonths.map(m => m[1].sales)
+            };
+        }
+        
+        // Pesquisar produtos
+        function searchProducts() {
+            const searchTerm = document.getElementById('searchProduct').value.toLowerCase();
+            const filteredProducts = products.filter(product => 
+                product.name.toLowerCase().includes(searchTerm) || 
+                product.code.toLowerCase().includes(searchTerm) ||
+                product.category.toLowerCase().includes(searchTerm)
+            );
+            
+            productsTable.innerHTML = '';
+            filteredProducts.forEach(product => {
+                const tr = document.createElement('tr');
+                
+                tr.innerHTML = `
+                    <td>${product.code}</td>
+                    <td>${product.name}</td>
+                    <td>${product.category}</td>
+                    <td>${product.supplier}</td>
+                    <td class="action-buttons">
+                        <button class="btn-primary" onclick="editProduct('${product.id}')">Editar</button>
+                        <button class="btn-danger" onclick="deleteProduct('${product.id}')">Excluir</button>
+                    </td>
+                `;
+                productsTable.appendChild(tr);
+            });
+        }
+        
+        // Pesquisar estoque
+        function searchStock() {
+            const searchTerm = document.getElementById('searchStock').value.toLowerCase();
+            const filteredProducts = products.filter(product => 
+                product.name.toLowerCase().includes(searchTerm) || 
+                product.code.toLowerCase().includes(searchTerm) ||
+                product.supplier.toLowerCase().includes(searchTerm)
+            );
+            
+            stockTable.innerHTML = '';
+            filteredProducts.forEach(product => {
+                const stock = calculateStock(product.id);
+                const isLowStock = stock < 2;
+                
+                const tr = document.createElement('tr');
+                if (isLowStock) {
+                    tr.className = 'low-stock';
+                }
+                
+                tr.innerHTML = `
+                    <td>${product.code}</td>
+                    <td>${product.name}</td>
+                    <td>${product.supplier}</td>
+                    <td>${stock}</td>
+                `;
+                stockTable.appendChild(tr);
+            });
+        }
+        
+        // Funções auxiliares
+        function editProduct(id) {
+            const product = products.find(p => p.id === id);
+            if (product) {
+                document.getElementById('productCode').value = product.code;
+                document.getElementById('productName').value = product.name;
+                document.getElementById('productCategory').value = product.category;
+                document.getElementById('supplier').value = product.supplier;
+                
+                // Remover o produto para edição
+                deleteProduct(id, false);
+            }
+        }
+        
+        function deleteProduct(id, confirm = true) {
+            if (confirm && !window.confirm('Tem certeza que deseja excluir este produto?')) {
+                return;
+            }
+            
+            // Verificar se há movimentações para este produto
+            const productMovements = movements.filter(m => m.productId === id);
+            if (productMovements.length > 0 && confirm) {
+                if (!window.confirm('Este produto tem movimentações registradas. Excluí-lo também removerá essas movimentações. Continuar?')) {
+                    return;
+                }
+                // Remover movimentações do produto
+                movements = movements.filter(m => m.productId !== id);
+            }
+            
+            products = products.filter(p => p.id !== id);
+            saveData();
+            renderProductsTable();
+            renderStockTable();
+            renderMovementsTable();
+            loadProductSelect();
+            updateDashboard();
+        }
+    </script>
+</body>
+</html>
